@@ -479,9 +479,18 @@ class WebRTCCamera extends VideoRTC {
                     transform: translateY(-50%);
                     display: flex;
                     flex-direction: column;
-                    gap: 10px;
+                    gap: 15px;
                     transition: opacity .3s ease-in-out;
                     opacity: ${Number.isFinite(opacity) ? opacity : 0.4};
+                }
+                .ptz ha-icon {
+                    --mdc-icon-size: 36px;
+                    /* presses go to the whole pad, see buttonAt() */
+                    pointer-events: none;
+                }
+                .ptz-move, .ptz-zoom, .ptz-focus, .ptz-home {
+                    cursor: pointer;
+                    -webkit-tap-highlight-color: transparent;
                 }
                 .ptz:hover {
                     opacity: 1 !important;
@@ -490,16 +499,16 @@ class WebRTCCamera extends VideoRTC {
                     position: relative;
                     background-color: rgba(0, 0, 0, 0.3);
                     border-radius: 50%;
-                    width: 80px;
-                    height: 80px;
+                    width: 120px;
+                    height: 120px;
                     display: ${hasMove ? 'block' : 'none'};
                 }
                 .ptz-zoom, .ptz-focus {
                     position: relative;
-                    width: 80px;
-                    height: 40px;
+                    width: 120px;
+                    height: 60px;
                     background-color: rgba(0, 0, 0, 0.3);
-                    border-radius: 4px;
+                    border-radius: 6px;
                 }
                 .ptz-zoom {
                     display: ${hasZoom ? 'block' : 'none'};
@@ -509,46 +518,46 @@ class WebRTCCamera extends VideoRTC {
                 }
                 .ptz-home {
                     position: relative;
-                    width: 40px;
-                    height: 40px;
+                    width: 60px;
+                    height: 60px;
                     background-color: rgba(0, 0, 0, 0.3);
-                    border-radius: 4px;
+                    border-radius: 6px;
                     align-self: center;
                     display: ${hasHome ? 'block' : 'none'};
                 }
                 .up {
                     position: absolute;
-                    top: 5px;
+                    top: 8px;
                     left: 50%;
                     transform: translateX(-50%);
                 }
                 .down {
                     position: absolute;
-                    bottom: 5px;
+                    bottom: 8px;
                     left: 50%;
                     transform: translateX(-50%);
                 }
                 .left {
                     position: absolute;
-                    left: 5px;
+                    left: 8px;
                     top: 50%;
                     transform: translateY(-50%);
                 }
                 .right {
                     position: absolute;
-                    right: 5px;
+                    right: 8px;
                     top: 50%;
                     transform: translateY(-50%);
                 }
                 .zoom_out, .focus_out {
                     position: absolute;
-                    left: 5px;
+                    left: 8px;
                     top: 50%;
                     transform: translateY(-50%);
                 }
                 .zoom_in, .focus_in {
                     position: absolute;
-                    right: 5px;
+                    right: 8px;
                     top: 50%;
                     transform: translateY(-50%);
                 }
@@ -596,10 +605,28 @@ class WebRTCCamera extends VideoRTC {
             const value = this.config.ptz['icon_' + icon.className];
             if (value) icon.setAttribute('icon', value);
         }
+        // The whole pad is pressable, not only the icon: the side of the pad that was pressed picks the button
+        const buttonAt = ev => {
+            const pad = ev.target.closest && ev.target.closest('.ptz-move, .ptz-zoom, .ptz-focus, .ptz-home');
+            if (!pad) return null;
+            const point = ev.touches ? ev.touches[0] : ev;
+            const rect = pad.getBoundingClientRect();
+            const dx = point.clientX - (rect.left + rect.width / 2);
+            const dy = point.clientY - (rect.top + rect.height / 2);
+            if (pad.classList.contains('ptz-move')) {
+                if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+                return dy > 0 ? 'down' : 'up';
+            }
+            if (pad.classList.contains('ptz-zoom')) return dx > 0 ? 'zoom_in' : 'zoom_out';
+            if (pad.classList.contains('ptz-focus')) return dx > 0 ? 'focus_in' : 'focus_out';
+            return 'home';
+        };
+        const hasButton = name => ['', 'start_', 'end_', 'long_'].some(prefix => hasAction(prefix + name));
         for (const [start, end] of [['touchstart', 'touchend'], ['mousedown', 'mouseup']]) {
             ptz.addEventListener(start, startEvt => {
-                if (!startEvt.target.icon || (start === 'mousedown' && startEvt.button !== 0)) return;
-                const {className} = startEvt.target;
+                if (start === 'mousedown' && startEvt.button !== 0) return;
+                const className = buttonAt(startEvt);
+                if (!className || !hasButton(className)) return;
                 startEvt.preventDefault();
                 this.haptic();
                 handle('start_' + className);
@@ -694,9 +721,13 @@ class WebRTCCamera extends VideoRTC {
                     display: flex;
                     align-items: center;
                 }
+                .controls ha-icon {
+                    --mdc-icon-size: 36px;
+                }
                 .controls > ha-icon, .controls > .stream {
-                    padding: 6px 6px;
-                    border-radius: 18px;
+                    padding: 9px;
+                    border-radius: 27px;
+                    cursor: pointer;
                     -webkit-tap-highlight-color: transparent;
                 }
                 .controls > ha-icon:active, .controls > .stream:active {
@@ -715,12 +746,12 @@ class WebRTCCamera extends VideoRTC {
                 .stream {
                     min-width: 0;
                     font-weight: 400;
-                    font-size: 20px;
+                    font-size: 30px;
                     color: white;
                     display: none;
                     cursor: pointer;
                     align-items: center;
-                    line-height: 24px;
+                    line-height: 36px;
                 }
                 .stream-name {
                     min-width: 0;
